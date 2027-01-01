@@ -1,30 +1,45 @@
+name: k6
+
 on:
   push:
     branches:
-    - main
+      - main
   pull_request:
     branches:
-    - main
+      - main
+
+permissions:
+  contents: read
 
 jobs:
-  k6_transpile_bundle_test:
-    name: Transpile, bundle and run (Node ${{ matrix.node-version }})
+  k6:
+    name: Type check and run
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        node-version: [18, 20]
-
     steps:
-      - uses: actions/checkout@v4
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 24
+          cache: npm
       - run: npm ci
-      - run: npm run bundle
-      - name: Setup K6
+      - run: npm run typecheck
+      - name: Set up k6
         uses: grafana/setup-k6-action@v1
-      - name: Run local k6 test
+      - name: Validate all k6 scripts without running them
         uses: grafana/run-k6-action@v1
         with:
-          path: dist/get-200-status-test.js
+          path: src/*-test.ts
+          only-verify-scripts: true
+      - name: Run k6 test
+        uses: grafana/run-k6-action@v1
+        with:
+          path: src/get-200-status-test.ts
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build
+      - name: Check that the image contains the script and its asset
+        run: docker compose run --rm k6 inspect src/post-file-test.ts

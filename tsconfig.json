@@ -1,26 +1,23 @@
 {
   "compilerOptions": {
-    "target": "es5",
-    "moduleResolution": "node",
-    "module": "commonjs",
+    "target": "esnext",
+    "lib": ["esnext"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["k6"],
     "noEmit": true,
-    "allowJs": true,
-    "removeComments": false,
+
+    // k6 strips types file by file with esbuild and needs full file names in imports
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
 
     "strict": true,
-    "noImplicitAny": true,
-    "noImplicitThis": true,
-
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
-
-    "allowSyntheticDefaultImports": true,
-    "esModuleInterop": true,
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
-
     "skipLibCheck": true
-  }
+  },
+  "include": ["src"]
 }

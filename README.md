@@ -1,101 +1,96 @@
 <div align="center">
-  
+
   ![banner](docs/ts-js-k6.png)
 
-# Template to use TypeScript with k6
+# k6 performance tests in TypeScript
 
-![.github/workflows/push.yml](https://github.com/grafana/k6-template-typescript/workflows/.github/workflows/push.yml/badge.svg?branch=master)
+[![k6](https://github.com/slawekradzyminski/k6-perf/actions/workflows/push.yml/badge.svg?branch=main)](https://github.com/slawekradzyminski/k6-perf/actions/workflows/push.yml)
 
 </div>
 
-This repository provides a scaffolding project to start using TypeScript in your k6 scripts.
+Example [k6](https://grafana.com/docs/k6/latest/) tests written in TypeScript. k6 runs `.ts` files directly (by default since v0.57), so there is no bundler and no build step.
 
-## Rationale
+This repository started as a copy of Grafana's `k6-template-typescript`, which is now archived because native TypeScript support replaced it.
 
-While JavaScript is great for a myriad of reasons, one area where it fall short is type safety and developer ergonomics. It's perfectly possible to write JavaScript code that will look OK and behave OK until a certain condition forces the executor into a faulty branch.
+## Running a test
 
-While it, of course, still is possible to shoot yourself in the foot with TypeScript as well, it's significantly harder. Without adding much overhead, TypeScript will:
-
-- Improve the ability to safely refactor your code.
-- Improve readability and maintainability.
-- Allow you to drop a lot of the defensive code previously needed to make sure consumers are calling functions properly.
-
-
-## Installation
-
-**Creating a project from the `template-typescript` template**
-
-To generate a TypeScript project that includes the dependencies and initial configuration, navigate to the [template-typescript](https://github.com/grafana/k6-template-typescript) page and click **Use this template**.
-
-  ![](docs/use-this-template-button.png)
-
-
-**Install dependencies**
-
-Clone the generated repository on your local machine, move to the project root folder and install the dependencies defined in [`package.json`](./package.json)
+[Install k6](https://grafana.com/docs/k6/latest/set-up/install-k6/), then:
 
 ```bash
-npm install
+k6 run src/get-200-status-test.ts
 ```
 
-## Running the test
-
-To run a test written in TypeScript, we first have to transpile the TypeScript code into JavaScript running the bundler:
+For a quick, low-load check, override the options from the command line:
 
 ```bash
-npm run bundle
+k6 run --vus 1 --iterations 2 src/get-200-status-test.ts
 ```
 
-This command creates the final test files to the `./dist` folder.
-
-Once that is done, we can run our script the same way we usually do, for instance:
+All scripts read the target from `BASE_URL`, so you can point them at your own environment:
 
 ```bash
-k6 run dist/get-200-status-test.js
+k6 run -e BASE_URL=https://test.example.com src/get-200-status-test.ts
 ```
 
-## Running the test inside Docker
-
-```bash
-docker run --rm -i -v $(pwd)/dist:/dist -w /dist grafana/k6 run get-200-status-test.js
-```
+Each script has a threshold on its checks, so k6 exits with an error when more than 5% of them fail.
 
 ## Running with Docker
 
-You can run the performance tests using Docker Compose, which handles all the dependencies and building automatically:
+Without installing k6, mount the repository into the official image:
 
 ```bash
-docker-compose up --build
+docker run --rm -v "$PWD":/app -w /app grafana/k6 run src/get-200-status-test.ts
 ```
 
-This will:
-1. Build the project using Node.js (including `npm install` and bundling)
-2. Run the k6 performance tests
-
-For faster builds, if you have already run `npm install` locally, the build process will reuse your local `node_modules` directory.
-
-## Transpiling and Bundling
-
-By default, k6 does not support TypeScript, but it supports ES modules and ES5.1 code with CommonJS modules. To use TypeScript, we have to set up a bundler that converts TypeScript to any of these formats. 
-
-This project uses `Babel` and `Webpack` to bundle the different files into CommonJS modules, using its [`webpack.config.js`](./webpack.config.js) configuration.
-
-The bundled tests will be transpiled to ES5.1 code with CommonJS modules, this allows running the tests with [`--compatibility-mode=base`](https://grafana.com/docs/k6/latest/using-k6/javascript-compatibility-mode/) for better performance:
+Or build the image from this repository, which contains the scripts and assets, and run it with Docker Compose:
 
 ```bash
-k6 run --compatibility-mode=base dist/get-200-status-test.js
+docker compose up --build
 ```
 
-## Writing own tests
+To run another script:
 
-House rules for writing tests:
-- The test code is located in `src` folder
-- The entry points for the tests need to have "_test_" word in the name to distinguish them from auxiliary files. You can change the entry [here](./webpack.config.js#L8). 
-- If static files are required then add them to `./assets` folder. Its content gets copied to the destination folder (`dist`) along with compiled scripts.
+```bash
+docker compose run --build --rm k6 run src/post-file-test.ts
+```
 
+## Type checking
 
-**Learn more**
+k6 only strips the types, it does not check them. Node.js 24 is needed for the type check and for editor completion, not for running the tests:
 
-- [k6 Docs: working with modules](https://grafana.com/docs/k6/latest/using-k6/modules/)
-- [JavaScript Compatibility Mode](https://grafana.com/docs/k6/latest/using-k6/javascript-compatibility-mode/)
-- [grafana/k6-rollup-example](https://github.com/grafana/k6-rollup-example)
+```bash
+npm ci
+npm run typecheck
+```
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| [`get-200-status-test.ts`](src/get-200-status-test.ts) | GET a page and expect status 200 |
+| [`post-400-status-test.ts`](src/post-400-status-test.ts) | POST and expect status 400, with a random pause from the remote `k6-utils` library |
+| [`post-file-test.ts`](src/post-file-test.ts) | Upload a file from `assets` |
+
+By default, all of them call [QuickPizza](https://quickpizza.grafana.com), Grafana's demo application for k6.
+
+## Writing your own tests
+
+- Generate a starting point with k6's own scaffolding, the current alternative to the old template repository:
+
+  ```bash
+  k6 new src/my-first-test.ts
+  ```
+
+  Add `--template protocol` or `--template browser` for a fuller example. Those two are written as plain JavaScript and need a few type fixes to pass the strict type check.
+
+- Put tests in `src` and end the file name with `-test.ts`; CI validates every file that matches.
+- Put static files in `assets` and open them with a path relative to the script, for example `open('../assets/test.png', 'b')`.
+- Import local modules with their full file name, for example `import { helper } from './helper.ts'`. k6 does not use Node.js module resolution.
+- Use `import type` for types.
+- k6 cannot import npm packages directly. Only if you need one do you need a [bundler](https://grafana.com/docs/k6/latest/using-k6/modules/#use-nodejs-modules).
+
+## Learn more
+
+- [TypeScript support in k6](https://grafana.com/docs/k6/latest/using-k6/javascript-typescript-compatibility-mode/)
+- [Modules](https://grafana.com/docs/k6/latest/using-k6/modules/)
+- [Organizing a k6 test suite](https://grafana.com/blog/2024/04/30/organizing-your-grafana-k6-performance-testing-suite-best-practices-to-get-started/)
