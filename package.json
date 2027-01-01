@@ -1,29 +1,18 @@
 {
-  "name": "typescript",
+  "name": "k6-perf",
   "version": "1.0.0",
-  "main": "index.js",
-  "repository": "ssh://git@github.com/k6io/example-typescript.git",
+  "private": true,
+  "repository": "github:slawekradzyminski/k6-perf",
   "author": "Simon Aronsson <simme@k6.io>",
   "license": "MIT",
-  "devDependencies": {
-    "@babel/core": "7.25.8",
-    "@babel/plugin-proposal-class-properties": "7.18.6",
-    "@babel/plugin-proposal-object-rest-spread": "7.20.7",
-    "@babel/preset-env": "7.25.8",
-    "@babel/preset-typescript": "7.25.7",
-    "@types/k6": "~0.54.1",
-    "@types/webpack": "5.28.5",
-    "babel-loader": "9.2.1",
-    "clean-webpack-plugin": "4.0.0",
-    "copy-webpack-plugin": "^12.0.2",
-    "cross-env": "^7.0.3",
-    "typescript": "5.6.3",
-    "webpack": "5.95.0",
-    "webpack-cli": "5.1.4",
-    "webpack-glob-entries": "^1.0.1"
+  "engines": {
+    "node": ">=24"
   },
   "scripts": {
-    "start": "cross-env NODE_OPTIONS='--openssl-legacy-provider' webpack",
-    "bundle": "cross-env NODE_OPTIONS='--openssl-legacy-provider' webpack"
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/k6": "^2.4.1",
+    "typescript": "^7.1.2"
   }
 }
